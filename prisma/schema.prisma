@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  attempts  Attempt[]
+  createdAt DateTime  @default(now())
+}
+
+model Quiz {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String
+  questions   Question[]
+  createdAt   DateTime   @default(now())
+}
+
+model Question {
+  id          Int       @id @default(autoincrement())
+  quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId      Int
+  text        String    // rich text (markdown/HTML)
+  explanation String
+  options     Option[]
+  order       Int
+}
+
+model Option {
+  id         Int      @id @default(autoincrement())
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId Int
+  text       String
+  isCorrect  Boolean  @default(false)
+}
+
+model Attempt {
+  id         Int       @id @default(autoincrement())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  quiz       Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId     Int
+  startedAt  DateTime  @default(now())
+  submittedAt DateTime?
+  score      Int?
+  percentage Float?
+  answers    Answer[]
+  notifications Notification[]
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement())
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attemptId  Int
+  questionId Int
+  optionId   Int
+}
+
+model Notification {
+  id           Int      @id @default(autoincrement())
+  attempt      Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attemptId    Int
+  userEmail    String
+  payload      String   // JSON payload for email
+  status       String   @default("pending") // pending, sent, failed
+  retries      Int      @default(0)
+  lastError    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
